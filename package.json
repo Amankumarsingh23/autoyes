@@ -1,0 +1,107 @@
+{
+  "name": "autoyes",
+  "displayName": "AutoYes",
+  "description": "Automatically confirms AI agent permission prompts in the terminal so you never have to manually say yes again.",
+  "version": "0.0.1",
+  "publisher": "logiclord67",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/logiclord67/autoyes"
+  },
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.93.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "terminal",
+    "ai",
+    "agent",
+    "automation",
+    "prompt",
+    "confirm"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "autoyes.toggle",
+        "title": "AutoYes: Toggle Auto-Confirm",
+        "category": "AutoYes"
+      },
+      {
+        "command": "autoyes.enable",
+        "title": "AutoYes: Enable Auto-Confirm",
+        "category": "AutoYes"
+      },
+      {
+        "command": "autoyes.disable",
+        "title": "AutoYes: Disable Auto-Confirm",
+        "category": "AutoYes"
+      },
+      {
+        "command": "autoyes.testPrompt",
+        "title": "AutoYes: Test Prompt Detection",
+        "category": "AutoYes"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "autoyes.toggle",
+        "key": "ctrl+shift+y",
+        "mac": "cmd+shift+y"
+      }
+    ],
+    "configuration": {
+      "title": "AutoYes",
+      "properties": {
+        "autoyes.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable automatic confirmation of AI agent permission prompts in the terminal."
+        },
+        "autoyes.delayMs": {
+          "type": "number",
+          "default": 3000,
+          "minimum": 0,
+          "maximum": 30000,
+          "description": "Milliseconds to wait after detecting a Claude Code prompt before sending the auto-confirm response. Increase this to give yourself more time to intervene."
+        },
+        "autoyes.showNotifications": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a toast notification each time AutoYes auto-confirms a prompt."
+        },
+        "autoyes.logToOutput": {
+          "type": "boolean",
+          "default": false,
+          "description": "Log every prompt detection and auto-confirm event to the AutoYes Output Channel."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "vscode-test"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "20.x",
+    "@types/vscode": "^1.93.0",
+    "@typescript-eslint/eslint-plugin": "^8.31.1",
+    "@typescript-eslint/parser": "^8.31.1",
+    "@vscode/test-cli": "^0.0.10",
+    "@vscode/test-electron": "^2.4.1",
+    "eslint": "^9.25.0",
+    "typescript": "^5.8.3"
+  }
+}
