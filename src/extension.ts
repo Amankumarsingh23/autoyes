@@ -103,11 +103,22 @@ function refreshListener(context: vscode.ExtensionContext) {
     return;
   }
 
-  // onDidWriteTerminalData is a proposed API not yet in the stable typings.
+  // onDidWriteTerminalData is a proposed API declared via enabledApiProposals.
+  // Guard at runtime so a missing API surfaces as a clear message rather than
+  // silent failure.
   type TerminalDataEvent = { terminal: vscode.Terminal; data: string };
   const windowWithData = vscode.window as unknown as {
-    onDidWriteTerminalData: (handler: (e: TerminalDataEvent) => void) => vscode.Disposable;
+    onDidWriteTerminalData?: (handler: (e: TerminalDataEvent) => void) => vscode.Disposable;
   };
+
+  if (typeof windowWithData.onDidWriteTerminalData !== "function") {
+    vscode.window.showErrorMessage(
+      "AutoYes: terminal data API unavailable in this VS Code build. " +
+      "Re-install the extension VSIX and reload VS Code."
+    );
+    log("ERROR: onDidWriteTerminalData is not a function — API not exposed.");
+    return;
+  }
 
   terminalDataListener = windowWithData.onDidWriteTerminalData((e) => {
     if (!enabled) {
@@ -234,33 +245,39 @@ async function startCountdown(
 }
 
 function runTestPrompt() {
-  // The fake prompt is printed line by line so it looks like real Claude Code
-  // output, with the numbered-menu line that CLAUDE_PATTERNS matches.
-  const lines = [
-    "",
-    "  \x1b[1mClaude Code\x1b[0m wants to run a shell command:",
-    "  \x1b[33m$ echo hello\x1b[0m",
-    "",
-    "  \x1b[36m1. Yes\x1b[0m",
-    "  2. No",
-    "  3. Always allow",
-    "",
-    "  \x1b[2mDo you want to proceed? [Y/n]\x1b[0m ",
-  ].join("\r\n");
+  const isWin = process.platform === "win32";
 
   const terminal = vscode.window.createTerminal({
     name: "AutoYes Test",
-    shellPath: process.platform === "win32" ? "cmd.exe" : "/bin/sh",
+    // PowerShell on Windows so Write-Host prints output instead of cmd.exe
+    // trying to execute each line as a command.
+    shellPath: isWin ? "powershell.exe" : "/bin/sh",
   });
   terminal.show();
 
-  // Give the shell a moment to initialise before printing the fake prompt,
-  // otherwise the output races with the shell's own startup text.
+  // Give the shell a moment to initialise before printing the fake prompt.
   setTimeout(() => {
-    if (process.platform === "win32") {
-      terminal.sendText(`echo ${lines}`, true);
+    if (isWin) {
+      // Chain Write-Host calls with ; so they run as one statement.
+      // -NoNewline on the last line keeps the cursor on the prompt line,
+      // matching how Claude Code actually renders its menu.
+      const cmd = [
+        `Write-Host ""`,
+        `Write-Host "  Claude Code wants to run a shell command:"`,
+        `Write-Host "  $ echo hello"`,
+        `Write-Host ""`,
+        `Write-Host "  1. Yes"`,
+        `Write-Host "  2. No"`,
+        `Write-Host "  3. Always allow"`,
+        `Write-Host ""`,
+        `Write-Host "  Do you want to proceed? [Y/n] " -NoNewline`,
+      ].join("; ");
+      terminal.sendText(cmd, true);
     } else {
-      terminal.sendText(`printf '%b' '${lines}'`, true);
+      terminal.sendText(
+        `printf '\\n  Claude Code wants to run a shell command:\\n  $ echo hello\\n\\n  1. Yes\\n  2. No\\n  3. Always allow\\n\\n  Do you want to proceed? [Y/n] '`,
+        true
+      );
     }
     log("Test prompt sent to terminal.");
   }, 800);

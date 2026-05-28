@@ -1,84 +1,169 @@
 # AutoYes
 
-**AutoYes** is a VS Code extension that automatically confirms AI agent permission prompts in the terminal — so you never have to manually type `y` or `yes` again.
+**AutoYes** is a VS Code extension that watches every terminal for Claude Code
+permission prompts and automatically confirms them — so you can stay in flow
+instead of switching windows to type `y`.
 
-## What it does
+<!-- Replace with an actual screen recording once you have one -->
+> 📹 _Demo GIF coming soon_
 
-When AI agents like Claude Code, GitHub Copilot, or other CLI tools pause to ask for permission (e.g. "Do you want to proceed? (y/n)"), AutoYes detects the prompt and sends your configured response automatically after a short delay.
+---
 
-## Features
+## How it works
 
-- **Automatic confirmation** — detects common `(y/n)`, `[Y/n]`, "Are you sure?", and similar prompts and responds instantly
-- **Configurable patterns** — add your own regex patterns to match any prompt your tools produce
-- **Toggle on/off** — enable or disable from the status bar or command palette without reloading
-- **Adjustable delay** — set a delay (in ms) before the response is sent, giving you a window to intervene
-- **Status bar indicator** — always know whether AutoYes is active at a glance
+1. Claude Code pauses and prints a numbered permission menu in the terminal
+2. AutoYes detects the prompt (pattern-matched against real Claude Code output)
+3. A **countdown notification** appears — *"Confirming in 3s… (click Cancel to abort)"*
+4. If you don't cancel, AutoYes sends `1` (Yes) automatically after the delay
+5. Claude Code proceeds without you ever touching the keyboard
 
-## Commands
+The countdown window gives you time to intervene for anything you want to
+review manually — click **Cancel** and AutoYes backs off immediately.
 
-| Command | Description |
+---
+
+## Install
+
+### From VSIX (local build)
+
+```bash
+git clone https://github.com/logiclord67/autoyes.git
+cd autoyes
+npm install
+npm run compile
+npx @vscode/vsce package
+code --install-extension autoyes-0.0.1.vsix
+```
+
+Then reload VS Code (`Ctrl+Shift+P` → **Reload Window**).
+
+### From the Marketplace
+
+> Not yet published — local VSIX install only for now.
+
+---
+
+## Usage
+
+Once installed the extension activates automatically on VS Code startup.
+Look for **`✓ AutoYes ON`** in the bottom-right status bar.
+
+| Action | How |
 |---|---|
-| `AutoYes: Enable Auto-Confirm` | Turn AutoYes on |
-| `AutoYes: Disable Auto-Confirm` | Turn AutoYes off |
-| `AutoYes: Toggle Auto-Confirm` | Toggle the current state (also bound to the status bar item) |
+| Toggle on/off | Click the status bar item **or** `Ctrl+Shift+Y` |
+| Enable explicitly | `Ctrl+Shift+P` → **AutoYes: Enable Auto-Confirm** |
+| Disable explicitly | `Ctrl+Shift+P` → **AutoYes: Disable Auto-Confirm** |
+| Test detection | `Ctrl+Shift+P` → **AutoYes: Test Prompt Detection** |
+
+---
 
 ## Settings
 
-| Setting | Default | Description |
-|---|---|---|
-| `autoyes.enabled` | `true` | Enable/disable auto-confirm globally |
-| `autoyes.patterns` | *(see below)* | Array of regex patterns that trigger a response |
-| `autoyes.response` | `"y"` | The text sent when a prompt is matched (`y`, `Y`, `yes`, `Yes`, `YES`) |
-| `autoyes.delayMs` | `200` | Milliseconds to wait before sending the response |
-| `autoyes.showNotifications` | `true` | Flash the status bar icon when AutoYes fires |
+Open **File → Preferences → Settings** and search `autoyes`.
 
-### Default patterns
+| Setting | Type | Default | Description |
+|---|---|---|---|
+| `autoyes.enabled` | boolean | `true` | Master on/off toggle |
+| `autoyes.delayMs` | number | `3000` | Milliseconds before auto-confirming. Increase this for more reaction time. |
+| `autoyes.showNotifications` | boolean | `true` | Show a toast after auto-confirming |
+| `autoyes.logToOutput` | boolean | `false` | Log every detection event to the **AutoYes** Output Channel (useful for debugging) |
 
-```json
-[
-  "Do you want to proceed",
-  "Allow this action",
-  "Do you want to allow",
-  "Press Enter to confirm",
-  "Confirm? \\(y/n\\)",
-  "\\(Y/n\\)",
-  "\\(y/N\\)",
-  "Continue\\? \\[Y/n\\]",
-  "Are you sure",
-  "Do you trust"
-]
-```
-
-### Adding custom patterns
-
-Open your VS Code settings (`Ctrl+,`) and search for `autoyes.patterns`. Add any regex string that matches the prompts your tools produce:
+### Example `settings.json`
 
 ```json
-"autoyes.patterns": [
-  "Do you want to proceed",
-  "\\(Y/n\\)",
-  "Overwrite\\?"
-]
+{
+  "autoyes.delayMs": 5000,
+  "autoyes.showNotifications": false,
+  "autoyes.logToOutput": true
+}
 ```
 
-## How to temporarily intervene
+---
 
-If AutoYes is about to confirm something you want to cancel, you can:
+## Detected patterns
 
-1. Click the **AutoYes** status bar item to disable it instantly before the delay fires
-2. Increase `autoyes.delayMs` to give yourself more reaction time
-3. Use the command palette (`Ctrl+Shift+P`) → **AutoYes: Disable**
+AutoYes matches the following patterns (case-insensitive, ANSI codes stripped first):
+
+| Pattern | Matches |
+|---|---|
+| `do you want to proceed` | Claude Code shell command prompts |
+| `do you want to continue` | Multi-step operation prompts |
+| `1. Yes` / `1) Yes` | Numbered permission menus |
+| `Proceed?` | Short confirmation prompts |
+| `[Y/n]` at end of line | Standard yes/no prompts |
+| `(yes/no)` at end of line | Alternate yes/no style |
+
+---
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+Shift+Y` | Toggle AutoYes on/off |
+| `Cmd+Shift+Y` (Mac) | Toggle AutoYes on/off |
+
+---
+
+## Commands
+
+All commands are available via `Ctrl+Shift+P` under the **AutoYes** category:
+
+- **AutoYes: Toggle Auto-Confirm** — flip the current on/off state
+- **AutoYes: Enable Auto-Confirm** — explicitly enable
+- **AutoYes: Disable Auto-Confirm** — explicitly disable
+- **AutoYes: Test Prompt Detection** — open a test terminal and print a fake
+  Claude Code prompt to verify the full detection → countdown → confirm pipeline
+
+---
 
 ## Requirements
 
 - VS Code `^1.93.0`
+- Node.js `20.x` (for building from source)
 
-## Extension Settings
+---
 
-All settings are under the `autoyes` namespace and can be set in user or workspace settings.
+## Contributing
 
-## Release Notes
+Pull requests are welcome.
 
-### 0.0.1
+```bash
+# 1. Fork and clone
+git clone https://github.com/logiclord67/autoyes.git
+cd autoyes
 
-Initial release of AutoYes.
+# 2. Install dependencies
+npm install
+
+# 3. Open in VS Code
+code .
+
+# 4. Press F5 to launch the Extension Development Host
+#    Changes in src/ are picked up after Ctrl+Shift+F5 (restart host)
+
+# 5. Run tests
+npm run pretest
+
+# 6. Lint
+npm run lint
+```
+
+### Adding a new detection pattern
+
+Edit the `CLAUDE_PATTERNS` array in [src/extension.ts](src/extension.ts).
+Each entry is a `RegExp` tested against ANSI-stripped terminal output.
+Add a corresponding row to the **Detected patterns** table in this README.
+
+### Coding conventions
+
+- TypeScript strict mode is on — no `any` except where the proposed API cast
+  requires it
+- No comments explaining *what* the code does — only *why* (hidden constraints,
+  workarounds)
+- `cfg()` is the single call site for `getConfiguration("autoyes")`
+
+---
+
+## License
+
+[MIT](LICENSE)
